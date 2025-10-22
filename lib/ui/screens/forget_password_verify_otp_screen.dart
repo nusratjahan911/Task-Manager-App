@@ -1,10 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
+import 'package:task_manager/data/Services/api_caller.dart';
 import 'package:task_manager/ui/screens/login_screen.dart';
 import 'package:task_manager/ui/screens/reset_pasword_screen.dart';
 import 'package:task_manager/ui/screens/sign_up_screen.dart';
 import 'package:task_manager/ui/widgets/screen_background.dart';
+import 'package:task_manager/ui/widgets/snack_bar_message.dart';
+
+import '../../data/utils/urls.dart';
 
 class ForgetPasswordVarifyOTPScreen extends StatefulWidget {
   const ForgetPasswordVarifyOTPScreen({super.key});
@@ -17,6 +21,45 @@ class ForgetPasswordVarifyOTPScreen extends StatefulWidget {
 class _ForgetPasswordVarifyOTPScreenState extends State<ForgetPasswordVarifyOTPScreen> {
   final TextEditingController _otpController = TextEditingController();
   final GlobalKey<FormState> _formkey = GlobalKey<FormState>();
+  
+  bool _verifyOTPInProgress = false;
+  late String _email;
+  
+
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _email = ModalRoute.of(context)!.settings.arguments as String;
+  }
+
+
+
+
+  Future<void> _verifyOTP() async{
+    final otp = _otpController.text.trim();
+    if(otp.isEmpty){
+      showSnackBarMessage(context, "Please enter the OTP");
+      return;
+    }
+    _verifyOTPInProgress = true;
+    setState(() {});
+    
+    final ApiResponse response = await ApiCaller.getRequest(
+        url:'${Urls.verifyOTPUrls}/$_email/$otp',
+    );
+    if (response.isSuccess && response.responseData['status'] == 'success'){
+      showSnackBarMessage(context, "OTP verified successfully!");
+      Navigator.pushNamed(context, ResetPasswordScreen.name,
+        arguments: {'email':_email, 'otp':otp},
+      );
+    }else{
+      showSnackBarMessage(context, response.errorMessage ?? 'Invalid OTP');
+      return;
+    }
+    _verifyOTPInProgress = true;
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,9 +107,13 @@ class _ForgetPasswordVarifyOTPScreenState extends State<ForgetPasswordVarifyOTPS
 
 
                     SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _onTapSignUpButton,
-                      child: Icon(Icons.arrow_circle_right_outlined),
+                    Visibility(
+                      visible: _verifyOTPInProgress == false,
+                      replacement: CircularProgressIndicator(),
+                      child: FilledButton(
+                        onPressed: _verifyOTP,
+                        child: Icon(Icons.arrow_circle_right_outlined),
+                      ),
                     ),
                     const SizedBox(height: 36),
                     Center(
@@ -97,12 +144,6 @@ class _ForgetPasswordVarifyOTPScreenState extends State<ForgetPasswordVarifyOTPS
     );
   }
 
-  void _onTapSignUpButton() {
-    Navigator.pushNamedAndRemoveUntil(
-        context, ResetPasswordScreen.name,
-        (predicate) => false,
-    );
-  }
 
   void _onTapVerifyButton() {
     Navigator.pushNamedAndRemoveUntil(

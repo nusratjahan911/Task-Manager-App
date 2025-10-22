@@ -4,6 +4,10 @@ import 'package:task_manager/ui/screens/forget_password_verify_otp_screen.dart';
 import 'package:task_manager/ui/screens/sign_up_screen.dart';
 import 'package:task_manager/ui/widgets/screen_background.dart';
 
+import '../../data/Services/api_caller.dart';
+import '../../data/utils/urls.dart';
+import '../widgets/snack_bar_message.dart';
+
 class ForgetPasswordVarifyEmailScreen extends StatefulWidget {
   const ForgetPasswordVarifyEmailScreen({super.key});
   static const String name = '/forget-password-email';
@@ -15,6 +19,34 @@ class ForgetPasswordVarifyEmailScreen extends StatefulWidget {
 class _ForgetPasswordVarifyEmailScreenState extends State<ForgetPasswordVarifyEmailScreen> {
   final TextEditingController _emailController = TextEditingController();
   final GlobalKey<FormState> _formkey = GlobalKey<FormState>();
+
+  bool _verifyEmailInProgress = false;
+
+
+
+  Future<void> _sendVerificationEmail() async{
+ final email = _emailController.text.trim();
+ if(email.isEmpty){
+   showSnackBarMessage(context, "Please enter your email");
+   return;
+ }
+ _verifyEmailInProgress = true;
+ setState(() {});
+
+ final ApiResponse response = await ApiCaller.getRequest(
+     url: '${Urls.verifyEmailUrl}/$email',);
+
+ if(response.isSuccess && response.responseData['status'] == 'success'){
+   showSnackBarMessage(context, "Verification email sent successfully!");
+   Navigator.pushNamed(context, ForgetPasswordVarifyOTPScreen.name,arguments: email);
+ }else{
+   showSnackBarMessage(context, response.errorMessage!);
+ }
+ _verifyEmailInProgress = false;
+ setState(() {});
+  }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -49,9 +81,13 @@ class _ForgetPasswordVarifyEmailScreenState extends State<ForgetPasswordVarifyEm
                       ),
                     ),
                     const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _onTapNextButton,
-                      child: Icon(Icons.arrow_circle_right_outlined),
+                    Visibility(
+                      visible: _verifyEmailInProgress == false,
+                      replacement: CircularProgressIndicator(),
+                      child: FilledButton(
+                        onPressed: _sendVerificationEmail,
+                        child: Icon(Icons.arrow_circle_right_outlined),
+                      ),
                     ),
                     const SizedBox(height: 36),
                     Center(
@@ -82,16 +118,13 @@ class _ForgetPasswordVarifyEmailScreenState extends State<ForgetPasswordVarifyEm
     );
   }
 
+
+
+
+
   void _onTapLoginButton() {
     Navigator.pop(context);
   }
-
-  void _onTapNextButton() {
-    Navigator.pushNamed(
-        context, ForgetPasswordVarifyOTPScreen.name);
-  }
-
-
 
   @override
   void dispose() {
