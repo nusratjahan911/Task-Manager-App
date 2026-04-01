@@ -1,9 +1,13 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:task_manager/data/Services/api_caller.dart';
 import 'package:task_manager/ui/screens/forget_password_verify_otp_screen.dart';
 import 'package:task_manager/ui/screens/login_screen.dart';
 import 'package:task_manager/ui/screens/sign_up_screen.dart';
 import 'package:task_manager/ui/widgets/screen_background.dart';
+import 'package:task_manager/ui/widgets/snack_bar_message.dart';
+
+import '../../data/utils/urls.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -18,6 +22,72 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController = TextEditingController();
   final GlobalKey<FormState> _formkey = GlobalKey<FormState>();
+
+  bool _resetPasswordInProgress = false;
+  late String _email;
+  late String _otp;
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final arg = ModalRoute.of(context)!.settings.arguments as Map;
+    _email = arg['email'];
+    _otp = arg['otp'];
+  }
+
+
+
+
+  
+  Future<void> _resetPassword()async{
+    final password = _passwordController.text.trim();
+    final confirmPassword = _confirmPasswordController.text.trim();
+    
+    if (password.isEmpty || confirmPassword.isEmpty){
+      showSnackBarMessage(context, 'Please enter password');
+      return;
+    }
+    if(password != confirmPassword){
+      showSnackBarMessage(context, "Password do not match");
+      return;
+    }
+    _resetPasswordInProgress = true;
+    setState(() {});
+    
+    final ApiResponse response = await ApiCaller.postRequest(
+        url:Urls.resetPasswordUrl,
+      body: {
+          'email': _email,
+        'otp' : _otp,
+        'password': password,
+      },
+    );
+
+    print('Request Body: ${{
+      'email': _email,
+      'otp': _otp,
+      'password': password,
+    }}');
+
+    print('Response: ${response.responseData}');
+
+
+    if (response.isSuccess && response.responseData['status'] == 'success'){
+      showSnackBarMessage(context, 'Password reset successfully!');
+      Navigator.pushNamedAndRemoveUntil(
+          context, LoginScreen.name, (predicate) => false);
+    }else{
+      showSnackBarMessage(context, response.errorMessage ?? response.responseData['data'] ?? 'Password reset failed');
+    }
+    _resetPasswordInProgress = false;
+    setState(() {});
+    
+  }
+  
+  
+  
+  
+
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +120,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       decoration: InputDecoration(
                         hintText: 'New Password',
                       ),
+                      validator: (String? value){
+                        String inputText = value ?? '';
+                        if ((value?.length ?? 0) <= 6){
+                          return 'Password should more than 6 letters';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
@@ -57,11 +134,22 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       decoration: InputDecoration(
                         hintText: 'Confirm New Password',
                       ),
+                      validator: (String? value){
+                        String inputText = value ?? '';
+                        if ((value?.length ?? 0) <= 6){
+                          return 'Password should more than 6 letters';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _onTapResetPasswordButton,
-                      child: Text('Verify'),
+                    Visibility(
+                      visible: _resetPasswordInProgress == false,
+                      replacement: CircularProgressIndicator(),
+                      child: FilledButton(
+                        onPressed: _resetPassword,
+                        child: Text('Verify'),
+                      ),
                     ),
                     const SizedBox(height: 36),
                     Center(
@@ -93,13 +181,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   void _onTapSignUpButton() {
-    Navigator.pushNamedAndRemoveUntil(
-      context, LoginScreen.name,
-          (predicate) => false,
-    );
-  }
-
-  void _onTapResetPasswordButton() {
     Navigator.pushNamedAndRemoveUntil(
       context, LoginScreen.name,
           (predicate) => false,

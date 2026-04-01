@@ -3,6 +3,13 @@ class Urls{
 
   static const String registrationUrl = '$_baseUrl/Registration';
   static const String loginUrl = '$_baseUrl/Login';
+
+  static const String resetPasswordUrl = '$_baseUrl/RecoverResetPassword';
+  static const String verifyEmailUrl ='$_baseUrl/RecoverVerifyEmail';
+  static const String verifyOTPUrls ='$_baseUrl/RecoverVerifyOtp';
+  static const String profileUrls = '$_baseUrl/ProfileDetails';
+
+
   static const String createTaskUrl = '$_baseUrl/createTask';
   static const String taskStatusCountUrl = '$_baseUrl/taskStatusCount';
   static const String newTaskListUrl = '$_baseUrl/listTaskByStatus/New';
